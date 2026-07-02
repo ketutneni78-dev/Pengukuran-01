@@ -1,0 +1,699 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lab Maya Pengukuran — Fisika Fase E</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600;700&display=swap');
+
+:root{
+  --ink:#0A1B2C;
+  --panel:#12283F;
+  --panel2:#1B3A59;
+  --panel3:#234868;
+  --line: rgba(199,211,222,0.16);
+  --steel:#CBD8E3;
+  --steel-dim:#82A0B8;
+  --amber:#F2A93B;
+  --amber-dim:#8A6321;
+  --red:#E4572E;
+  --green:#4FBE86;
+  --paper:#EEEAE0;
+}
+*{box-sizing:border-box;}
+html,body{margin:0;padding:0;height:100%;background:#04090F;overflow:hidden;
+  font-family:'IBM Plex Sans',sans-serif;}
+#letterbox{position:fixed;inset:0;background:
+    radial-gradient(circle at 20% 10%, #0d2135 0%, #04090F 60%);
+  display:flex;align-items:center;justify-content:center;}
+
+#stage{
+  position:absolute; width:1280px; height:720px; transform-origin:top left;
+  background:var(--ink); color:var(--steel);
+  display:flex; flex-direction:column; overflow:hidden;
+  background-image:
+    repeating-linear-gradient(0deg, rgba(255,255,255,0.028) 0 1px, transparent 1px 26px),
+    repeating-linear-gradient(90deg, rgba(255,255,255,0.028) 0 1px, transparent 1px 26px);
+  border:1px solid #000;
+}
+
+/* ---------- HEADER ---------- */
+#header{
+  height:66px; flex:0 0 auto; display:flex; align-items:center; justify-content:space-between;
+  padding:0 26px; background:linear-gradient(180deg, var(--panel2), var(--panel));
+  border-bottom:2px solid var(--amber); position:relative;
+}
+#header::after{
+  content:""; position:absolute; left:0; right:0; bottom:-6px; height:6px;
+  background-image: repeating-linear-gradient(90deg, var(--amber) 0 2px, transparent 2px 14px);
+  opacity:0.55;
+}
+.brand{display:flex; align-items:center; gap:14px;}
+.brand svg{flex:0 0 auto;}
+.brand h1{font-family:'Oswald',sans-serif; font-size:22px; letter-spacing:0.5px; margin:0; color:var(--paper); text-transform:uppercase;}
+.brand p{margin:1px 0 0; font-size:12px; color:var(--steel-dim); letter-spacing:0.4px;}
+
+.header-right{display:flex; align-items:center; gap:10px;}
+.score-badge{
+  font-family:'IBM Plex Mono',monospace; font-size:13px; background:var(--panel3);
+  padding:8px 12px; border-radius:6px; border:1px solid var(--line); color:var(--amber); font-weight:600;
+}
+.icon-btn{
+  width:38px; height:38px; border-radius:8px; border:1px solid var(--line);
+  background:var(--panel3); color:var(--steel); display:flex; align-items:center; justify-content:center;
+  cursor:pointer; font-size:16px; transition:transform .12s ease, background .15s ease;
+}
+.icon-btn:hover{background:#2b537a; transform:translateY(-1px);}
+.icon-btn:active{transform:translateY(0px) scale(0.94);}
+#resetBtn{
+  display:flex; align-items:center; gap:7px; padding:0 14px; height:38px; border-radius:8px;
+  background:linear-gradient(180deg,#E4572E,#c8461f); color:#fff5ec; border:1px solid #7a2711;
+  font-family:'IBM Plex Sans',sans-serif; font-weight:600; font-size:13px; cursor:pointer;
+  box-shadow:0 2px 0 #7a2711;
+}
+#resetBtn:hover{filter:brightness(1.08);}
+#resetBtn:active{transform:translateY(2px); box-shadow:none;}
+
+/* ---------- TABS ---------- */
+#tabbar{
+  flex:0 0 auto; height:46px; display:flex; gap:6px; align-items:stretch;
+  padding:6px 22px 0; background:var(--panel); border-bottom:1px solid var(--line);
+}
+.tab-btn{
+  flex:0 0 auto; display:flex; align-items:center; gap:8px; padding:0 18px; cursor:pointer;
+  background:var(--panel2); border:1px solid var(--line); border-bottom:none;
+  border-radius:8px 8px 0 0; color:var(--steel-dim); font-size:13.5px; font-weight:600;
+  font-family:'IBM Plex Sans',sans-serif; letter-spacing:0.2px; position:relative; top:1px;
+}
+.tab-btn .n{
+  font-family:'IBM Plex Mono',monospace; font-size:11px; color:var(--ink); background:var(--steel-dim);
+  border-radius:50%; width:17px; height:17px; display:flex; align-items:center; justify-content:center;
+}
+.tab-btn.active{background:var(--ink); color:var(--amber); border-color:var(--line); border-bottom:1px solid var(--ink);}
+.tab-btn.active .n{background:var(--amber); color:#1b1200;}
+.tab-btn:hover{color:var(--paper);}
+
+/* ---------- CONTENT ---------- */
+#content{flex:1 1 auto; position:relative; padding:22px 32px; overflow:hidden;}
+.panel{position:absolute; inset:0; padding:22px 32px; display:none; flex-direction:column; gap:14px;}
+.panel.active{display:flex;}
+.panel.scrollable{overflow-y:auto;}
+.panel.scrollable::-webkit-scrollbar{width:8px;}
+.panel.scrollable::-webkit-scrollbar-thumb{background:var(--panel3); border-radius:4px;}
+
+.section-title{
+  font-family:'Oswald',sans-serif; font-size:19px; color:var(--amber); text-transform:uppercase;
+  letter-spacing:0.6px; margin:0; display:flex; align-items:center; gap:10px;
+}
+.section-title .bar{width:5px; height:18px; background:var(--amber); display:inline-block; border-radius:2px;}
+
+.card{
+  background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:16px 18px;
+}
+.grid2{display:grid; grid-template-columns:1fr 1fr; gap:14px;}
+.grid3{display:grid; grid-template-columns:1fr 1fr 1fr; gap:14px;}
+
+/* THEORY */
+.theory-list{margin:0; padding-left:0; list-style:none; display:flex; flex-direction:column; gap:9px;}
+.theory-list li{display:flex; gap:10px; font-size:13.5px; line-height:1.5; color:var(--steel);}
+.theory-list li::before{content:"▪"; color:var(--amber); flex:0 0 auto;}
+.mono-tag{
+  font-family:'IBM Plex Mono',monospace; background:var(--panel3); color:var(--amber); padding:1px 6px;
+  border-radius:4px; font-size:12.5px;
+}
+table.instrTable{width:100%; border-collapse:collapse; font-size:13px;}
+table.instrTable th, table.instrTable td{text-align:left; padding:6px 8px; border-bottom:1px solid var(--line);}
+table.instrTable th{color:var(--amber); font-family:'IBM Plex Mono',monospace; font-size:12px; text-transform:uppercase;}
+
+/* PROCEDURE */
+.step-row{display:flex; gap:14px; align-items:flex-start;}
+.step-num{
+  flex:0 0 auto; width:30px; height:30px; border-radius:50%; background:var(--panel3); color:var(--amber);
+  font-family:'IBM Plex Mono',monospace; font-weight:700; display:flex; align-items:center; justify-content:center;
+  border:1px solid var(--amber-dim);
+}
+.step-text{font-size:13.5px; line-height:1.5; padding-top:4px;}
+.step-text b{color:var(--paper);}
+
+/* SIMULATION */
+#simGrid{display:grid; grid-template-columns:1.55fr 1fr; gap:18px; flex:1; min-height:0;}
+.instrument-select{display:flex; gap:10px; margin-bottom:4px;}
+.instr-btn{
+  flex:1; padding:10px 12px; border-radius:8px; border:1px solid var(--line); background:var(--panel2);
+  color:var(--steel); font-family:'IBM Plex Sans',sans-serif; font-weight:600; font-size:13px; cursor:pointer;
+  display:flex; align-items:center; gap:8px; justify-content:center;
+}
+.instr-btn.active{background:var(--amber); color:#1b1200; border-color:var(--amber);}
+.scale-stage{
+  background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:14px;
+  display:flex; flex-direction:column; align-items:center; justify-content:center; flex:1; min-height:0;
+}
+.scale-note{font-size:11px; color:var(--steel-dim); margin-top:6px; text-align:center;}
+.sim-actions{display:flex; gap:10px; margin-top:10px;}
+.btn{
+  padding:9px 16px; border-radius:8px; border:1px solid var(--line); background:var(--panel3); color:var(--paper);
+  font-family:'IBM Plex Sans',sans-serif; font-weight:600; font-size:13px; cursor:pointer;
+}
+.btn:hover{background:#2c5578;}
+.btn.primary{background:linear-gradient(180deg,#F2A93B,#d98f1f); color:#1b1200; border-color:#a86c14;}
+.btn.primary:hover{filter:brightness(1.06);}
+.btn:active{transform:scale(0.97);}
+
+.answer-panel{display:flex; flex-direction:column; gap:12px;}
+.answer-box{background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:16px;}
+.answer-box label{font-size:12px; color:var(--steel-dim); text-transform:uppercase; letter-spacing:0.4px;}
+.input-row{display:flex; gap:8px; margin-top:8px;}
+.input-row input{
+  flex:1; background:var(--ink); border:1px solid var(--line); border-radius:7px; color:var(--paper);
+  font-family:'IBM Plex Mono',monospace; font-size:15px; padding:9px 10px;
+}
+.input-row input:focus{outline:2px solid var(--amber);}
+.unit{align-self:center; color:var(--steel-dim); font-family:'IBM Plex Mono',monospace; font-size:13px;}
+#feedback{min-height:52px; font-size:13px; line-height:1.4; border-radius:8px; padding:10px 12px; border:1px solid var(--line); background:var(--panel2);}
+#feedback.correct{border-color:var(--green); color:var(--green); background:rgba(79,190,134,0.09);}
+#feedback.wrong{border-color:var(--red); color:#ffb199; background:rgba(228,87,46,0.09);}
+.hint-toggle{display:flex; align-items:center; gap:8px; font-size:12px; color:var(--steel-dim); cursor:pointer; user-select:none;}
+.hint-toggle input{accent-color:var(--amber);}
+
+/* LKPD */
+.lkpd-q{display:flex; flex-direction:column; gap:6px;}
+.lkpd-q .qhead{display:flex; justify-content:space-between; align-items:baseline;}
+.lkpd-q label{font-size:13.5px; color:var(--paper); font-weight:600;}
+.lkpd-q input, .lkpd-q textarea{
+  background:var(--ink); border:1px solid var(--line); border-radius:7px; color:var(--paper);
+  font-family:'IBM Plex Sans',sans-serif; font-size:13px; padding:8px 10px; width:100%;
+}
+.lkpd-q textarea{resize:none; height:44px; font-family:'IBM Plex Sans',sans-serif;}
+.autofill{font-size:11px; color:var(--amber); cursor:pointer; text-decoration:underline;}
+.qstate{font-size:11px; font-family:'IBM Plex Mono',monospace; color:var(--steel-dim);}
+.qstate.ok{color:var(--green);}
+.qstate.bad{color:var(--red);}
+
+/* DEVELOPER */
+.dev-grid{display:grid; grid-template-columns:1fr 1fr; gap:16px;}
+.dev-item{display:flex; flex-direction:column; gap:3px; font-size:13px;}
+.dev-item span.k{color:var(--steel-dim); font-size:11px; text-transform:uppercase; letter-spacing:0.4px; font-family:'IBM Plex Mono',monospace;}
+
+/* misc */
+.small{font-size:11.5px; color:var(--steel-dim);}
+svg text{font-family:'IBM Plex Mono',monospace;}
+</style>
+</head>
+<body>
+<div id="letterbox">
+<div id="stage">
+
+  <!-- HEADER -->
+  <div id="header">
+    <div class="brand">
+      <svg width="34" height="34" viewBox="0 0 34 34" fill="none">
+        <rect x="2" y="13" width="30" height="8" rx="1.5" fill="#F2A93B"/>
+        <rect x="2" y="13" width="30" height="8" rx="1.5" stroke="#1b1200" stroke-width="1"/>
+        <line x1="6" y1="13" x2="6" y2="17" stroke="#1b1200" stroke-width="1.4"/>
+        <line x1="10" y1="13" x2="10" y2="16" stroke="#1b1200" stroke-width="1.2"/>
+        <line x1="14" y1="13" x2="14" y2="17" stroke="#1b1200" stroke-width="1.4"/>
+        <line x1="18" y1="13" x2="18" y2="16" stroke="#1b1200" stroke-width="1.2"/>
+        <line x1="22" y1="13" x2="22" y2="17" stroke="#1b1200" stroke-width="1.4"/>
+        <line x1="26" y1="13" x2="26" y2="16" stroke="#1b1200" stroke-width="1.2"/>
+      </svg>
+      <div>
+        <h1>Lab Maya Pengukuran</h1>
+        <p>Fisika &middot; Kelas X &middot; Fase E &middot; Besaran, Satuan &amp; Ketidakpastian</p>
+      </div>
+    </div>
+    <div class="header-right">
+      <div class="score-badge" id="scoreBadge">SKOR 0/0</div>
+      <button class="icon-btn" id="soundBtn" title="Aktif/Nonaktifkan suara">🔊</button>
+      <button id="resetBtn" title="Reset seluruh lab">⟲ Reset</button>
+    </div>
+  </div>
+
+  <!-- TABS -->
+  <div id="tabbar">
+    <div class="tab-btn active" data-tab="teori"><span class="n">1</span> Teori</div>
+    <div class="tab-btn" data-tab="prosedur"><span class="n">2</span> Prosedur</div>
+    <div class="tab-btn" data-tab="simulasi"><span class="n">3</span> Simulasi</div>
+    <div class="tab-btn" data-tab="lkpd"><span class="n">4</span> LKPD</div>
+    <div class="tab-btn" data-tab="pengembang"><span class="n">5</span> Pengembang</div>
+  </div>
+
+  <!-- CONTENT -->
+  <div id="content">
+
+    <!-- TAB 1: TEORI -->
+    <div class="panel scrollable active" id="panel-teori">
+      <h2 class="section-title"><span class="bar"></span>Konsep Pengukuran</h2>
+      <div class="grid2">
+        <div class="card">
+          <ul class="theory-list">
+            <li>Mengukur adalah <b style="color:var(--paper)">membandingkan</b> suatu besaran dengan besaran sejenis yang ditetapkan sebagai satuan.</li>
+            <li>Setiap alat ukur memiliki <span class="mono-tag">skala terkecil (NST)</span> — jarak antar dua garis skala berdekatan.</li>
+            <li>Ketidakpastian pengukuran tunggal: <span class="mono-tag">Δx = ½ × skala terkecil</span></li>
+            <li>Hasil pengukuran dilaporkan sebagai <span class="mono-tag">x = (x₀ ± Δx) satuan</span></li>
+            <li><b style="color:var(--paper)">Angka penting</b>: semua angka pasti + satu angka taksiran terakhir dari hasil pengukuran.</li>
+          </ul>
+        </div>
+        <div class="card">
+          <table class="instrTable">
+            <tr><th>Alat Ukur</th><th>Besaran</th><th>Ketelitian</th></tr>
+            <tr><td>Mistar / Penggaris</td><td>Panjang</td><td>1 mm (0,1 cm)</td></tr>
+            <tr><td>Jangka Sorong</td><td>Panjang / diameter</td><td>0,1 mm</td></tr>
+            <tr><td>Mikrometer Sekrup</td><td>Panjang / tebal / diameter kecil</td><td>0,01 mm</td></tr>
+            <tr><td>Neraca Ohaus / Digital</td><td>Massa</td><td>0,1 g – 0,01 g</td></tr>
+            <tr><td>Stopwatch</td><td>Waktu</td><td>0,01 s – 0,1 s</td></tr>
+          </table>
+        </div>
+      </div>
+      <div class="grid2">
+        <div class="card">
+          <p class="section-title" style="font-size:14px; margin-bottom:8px;"><span class="bar" style="height:14px;"></span>Membaca Jangka Sorong</p>
+          <ul class="theory-list">
+            <li>Skala utama (rahang tetap) dibaca sampai garis nol skala nonius.</li>
+            <li>Skala nonius dibaca pada garis yang <b style="color:var(--paper)">tepat berimpit</b> dengan garis skala utama.</li>
+            <li>Hasil = skala utama + (garis nonius berimpit × 0,1 mm)</li>
+          </ul>
+        </div>
+        <div class="card">
+          <p class="section-title" style="font-size:14px; margin-bottom:8px;"><span class="bar" style="height:14px;"></span>Membaca Mikrometer Sekrup</p>
+          <ul class="theory-list">
+            <li>Skala utama pada selubung dibaca pada tepi skala putar (0,5 mm).</li>
+            <li>Skala putar dibaca pada garis indeks tetap (1 skala = 0,01 mm).</li>
+            <li>Hasil = skala utama + (angka skala putar × 0,01 mm)</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 2: PROSEDUR -->
+    <div class="panel scrollable" id="panel-prosedur">
+      <h2 class="section-title"><span class="bar"></span>Prosedur Simulasi</h2>
+      <div class="card" style="display:flex; flex-direction:column; gap:14px;">
+        <div class="step-row"><div class="step-num">1</div><div class="step-text">Buka tab <b>Simulasi</b>, lalu pilih alat ukur: <b>Jangka Sorong</b> atau <b>Mikrometer Sekrup</b>.</div></div>
+        <div class="step-row"><div class="step-num">2</div><div class="step-text">Klik <b>Ukur Benda Baru</b> — sistem akan menampilkan hasil "jepitan" pada benda secara acak pada skala alat.</div></div>
+        <div class="step-row"><div class="step-num">3</div><div class="step-text">Amati skala utama dan skala nonius/putar dengan teliti. Cari garis yang tepat berimpit (jangka sorong) atau baca garis pada indeks tetap (mikrometer).</div></div>
+        <div class="step-row"><div class="step-num">4</div><div class="step-text">Tuliskan hasil pembacaan pada kolom jawaban dalam satuan <b>mm</b>, lalu klik <b>Cek Jawaban</b>.</div></div>
+        <div class="step-row"><div class="step-num">5</div><div class="step-text">Perhatikan umpan balik dan garis bantu berimpit yang muncul. Ulangi dengan <b>Soal Baru</b> untuk berlatih lagi.</div></div>
+        <div class="step-row"><div class="step-num">6</div><div class="step-text">Lengkapi tab <b>LKPD</b> berdasarkan hasil pengukuranmu, lalu gunakan tombol <b>⟲ Reset</b> bila ingin mengulang dari awal.</div></div>
+      </div>
+    </div>
+
+    <!-- TAB 3: SIMULASI -->
+    <div class="panel" id="panel-simulasi">
+      <div id="simGrid">
+        <div style="display:flex; flex-direction:column; min-height:0;">
+          <div class="instrument-select">
+            <button class="instr-btn active" id="btnJangka">▭ Jangka Sorong</button>
+            <button class="instr-btn" id="btnMikro">◎ Mikrometer Sekrup</button>
+          </div>
+          <div class="scale-stage">
+            <div id="scaleDisplay"></div>
+            <div class="scale-note" id="scaleNote"></div>
+          </div>
+          <div class="sim-actions">
+            <button class="btn primary" id="btnNewProblem">🎲 Ukur Benda Baru</button>
+            <label class="hint-toggle"><input type="checkbox" id="hintToggle">Tampilkan garis bantu</label>
+          </div>
+        </div>
+        <div class="answer-panel">
+          <div class="answer-box">
+            <label>Hasil pembacaanmu</label>
+            <div class="input-row">
+              <input type="number" step="0.01" id="answerInput" placeholder="0.00">
+              <span class="unit">mm</span>
+            </div>
+            <div style="display:flex; gap:8px; margin-top:10px;">
+              <button class="btn primary" id="btnCheck" style="flex:1;">✓ Cek Jawaban</button>
+            </div>
+          </div>
+          <div id="feedback">Pilih alat ukur, lalu klik <b>Ukur Benda Baru</b> untuk memulai.</div>
+          <div class="card small">
+            <b style="color:var(--paper)">Ketelitian alat:</b> <span id="ketelitianInfo">—</span><br>
+            <b style="color:var(--paper)">Δx (ketidakpastian):</b> <span id="deltaInfo">—</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 4: LKPD -->
+    <div class="panel scrollable" id="panel-lkpd">
+      <h2 class="section-title"><span class="bar"></span>Lembar Kerja Peserta Didik</h2>
+      <div class="card grid3" style="gap:10px;">
+        <div><label class="small">Nama</label><input id="lkNama" style="width:100%; margin-top:4px; background:var(--ink); border:1px solid var(--line); border-radius:6px; color:var(--paper); padding:7px 9px; font-size:13px;"></div>
+        <div><label class="small">Kelas</label><input id="lkKelas" style="width:100%; margin-top:4px; background:var(--ink); border:1px solid var(--line); border-radius:6px; color:var(--paper); padding:7px 9px; font-size:13px;"></div>
+        <div><label class="small">Kelompok</label><input id="lkKelompok" style="width:100%; margin-top:4px; background:var(--ink); border:1px solid var(--line); border-radius:6px; color:var(--paper); padding:7px 9px; font-size:13px;"></div>
+      </div>
+
+      <div class="card lkpd-q">
+        <div class="qhead"><label>1. Alat apa yang tepat untuk mengukur diameter kelereng dengan ketelitian 0,01 mm?</label><span class="qstate" id="q1state"></span></div>
+        <input id="q1" placeholder="Tuliskan nama alat ukur...">
+      </div>
+
+      <div class="card lkpd-q">
+        <div class="qhead"><label>2. Tuliskan hasil pengukuran jangka sorong terakhirmu dalam format (x ± Δx) mm.</label>
+          <span class="autofill" id="fillQ2">isi otomatis dari simulasi</span></div>
+        <input id="q2" placeholder="contoh: (23,4 ± 0,05) mm">
+      </div>
+
+      <div class="card lkpd-q">
+        <div class="qhead"><label>3. Berapa banyak angka penting pada hasil pengukuran mikrometer sekrup terakhirmu?</label><span class="qstate" id="q3state"></span></div>
+        <input id="q3" type="number" placeholder="contoh: 4">
+      </div>
+
+      <div class="card lkpd-q">
+        <div class="qhead"><label>4. Mengapa hasil pengukuran harus disertai nilai ketidakpastian (Δx)?</label></div>
+        <textarea id="q4" placeholder="Tulis jawabanmu singkat..."></textarea>
+      </div>
+
+      <div style="display:flex; gap:10px;">
+        <button class="btn primary" id="btnCheckLkpd">✓ Cek Jawaban Objektif (No.1 &amp; 3)</button>
+        <button class="btn" id="btnClearLkpd">Bersihkan Jawaban</button>
+      </div>
+    </div>
+
+    <!-- TAB 5: PENGEMBANG -->
+    <div class="panel scrollable" id="panel-pengembang">
+      <h2 class="section-title"><span class="bar"></span>Tentang Pengembang</h2>
+      <div class="card dev-grid">
+        <div class="dev-item"><span class="k">Judul Media</span>Lab Maya Interaktif — Pengukuran</div>
+        <div class="dev-item"><span class="k">Mata Pelajaran</span>Fisika</div>
+        <div class="dev-item"><span class="k">Jenjang &amp; Fase</span>SMA Kelas X — Fase E</div>
+        <div class="dev-item"><span class="k">Capaian Pembelajaran</span>Mengukur besaran fisis dengan alat ukur yang tepat, menyajikan hasil pengukuran berikut ketidakpastiannya menggunakan angka penting.</div>
+        <div class="dev-item"><span class="k">Model Pengembangan</span>Media simulasi interaktif berbasis web (HTML5, SVG, Web Audio API)</div>
+        <div class="dev-item"><span class="k">Versi</span>1.0 — 2026</div>
+      </div>
+      <div class="card">
+        <p class="section-title" style="font-size:14px; margin-bottom:8px;"><span class="bar" style="height:14px;"></span>Catatan</p>
+        <p class="small" style="line-height:1.6;">Media ini dikembangkan sebagai alat bantu ajar untuk melatih keterampilan membaca skala jangka sorong dan mikrometer sekrup secara mandiri. Nilai benda pada simulasi dibangkitkan secara acak setiap sesi sehingga dapat digunakan berulang kali untuk latihan. Skala putar mikrometer ditampilkan dalam bentuk garis lurus (dibentangkan) agar mudah dibaca di layar, meskipun pada alat aslinya berbentuk silinder berputar.</p>
+      </div>
+    </div>
+
+  </div>
+</div>
+</div>
+
+<script>
+/* ===================== AUDIO ===================== */
+let audioCtx=null, soundOn=true;
+function getCtx(){ if(!audioCtx) audioCtx = new (window.AudioContext||window.webkitAudioContext)(); if(audioCtx.state==='suspended') audioCtx.resume(); return audioCtx; }
+function tone(freq,duration=0.12,type='sine',vol=0.15,delay=0){
+  if(!soundOn) return;
+  try{
+    const ctx=getCtx(); const o=ctx.createOscillator(); const g=ctx.createGain();
+    o.type=type; o.frequency.value=freq; o.connect(g); g.connect(ctx.destination);
+    const t=ctx.currentTime+delay;
+    g.gain.setValueAtTime(0.0001,t);
+    g.gain.exponentialRampToValueAtTime(vol,t+0.012);
+    g.gain.exponentialRampToValueAtTime(0.0001,t+duration);
+    o.start(t); o.stop(t+duration+0.03);
+  }catch(e){}
+}
+const sndClick=()=>tone(640,0.05,'square',0.07);
+const sndTab=()=>tone(480,0.06,'triangle',0.06);
+const sndCorrect=()=>{tone(523.25,0.11,'sine',0.14,0);tone(659.25,0.11,'sine',0.14,0.1);tone(783.99,0.18,'sine',0.14,0.2);};
+const sndWrong=()=>{tone(220,0.18,'sawtooth',0.1,0);tone(180,0.22,'sawtooth',0.1,0.12);};
+const sndReset=()=>{tone(420,0.08,'triangle',0.09,0);tone(300,0.14,'triangle',0.09,0.08);};
+
+document.getElementById('soundBtn').addEventListener('click',function(){
+  soundOn=!soundOn; this.textContent=soundOn?'🔊':'🔇'; if(soundOn) sndClick();
+});
+
+/* ===================== STAGE SCALING ===================== */
+const stage=document.getElementById('stage');
+function fitStage(){
+  const s=Math.min(window.innerWidth/1280, window.innerHeight/720);
+  stage.style.transform=`scale(${s})`;
+  stage.style.left=((window.innerWidth-1280*s)/2)+'px';
+  stage.style.top=((window.innerHeight-720*s)/2)+'px';
+}
+window.addEventListener('resize',fitStage); fitStage();
+
+/* ===================== TABS ===================== */
+document.querySelectorAll('.tab-btn').forEach(btn=>{
+  btn.addEventListener('click',()=>{
+    sndTab();
+    document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+    document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('panel-'+btn.dataset.tab).classList.add('active');
+  });
+});
+
+/* ===================== STATE ===================== */
+let score={correct:0,total:0};
+let instrument='jangka';
+let current=null;
+let hintOn=false;
+let lastJangka=null, lastMikro=null;
+
+function randInt(a,b){return Math.floor(Math.random()*(b-a+1))+a;}
+
+function updateScoreBadge(){
+  document.getElementById('scoreBadge').textContent = `SKOR ${score.correct}/${score.total}`;
+}
+
+/* ===================== PROBLEM GENERATION ===================== */
+function newProblem(){
+  if(instrument==='jangka'){
+    const intMM=randInt(6,84), vIdx=randInt(0,9);
+    current={type:'jangka', intMM, vIdx, value:+(intMM+vIdx/10).toFixed(1)};
+  }else{
+    const nHalf=randInt(3,46), t=randInt(0,49);
+    current={type:'mikro', sleeveMM:+(nHalf*0.5).toFixed(1), t, value:+((nHalf*0.5)+t*0.01).toFixed(2)};
+  }
+  document.getElementById('answerInput').value='';
+  const fb=document.getElementById('feedback');
+  fb.className=''; fb.innerHTML='Amati skala dengan teliti, lalu masukkan hasil pembacaanmu.';
+  renderScale();
+  updateKetelitianInfo();
+}
+
+function updateKetelitianInfo(){
+  if(instrument==='jangka'){
+    document.getElementById('ketelitianInfo').textContent='0,1 mm';
+    document.getElementById('deltaInfo').textContent='0,05 mm';
+  }else{
+    document.getElementById('ketelitianInfo').textContent='0,01 mm';
+    document.getElementById('deltaInfo').textContent='0,005 mm';
+  }
+}
+
+/* ===================== RENDER: JANGKA SORONG ===================== */
+function renderJangka(){
+  const {intMM,vIdx,value}=current;
+  const mmStart = Math.max(0, intMM-2);
+  const pxPerMM=42, marginL=26, top=48;
+  const svgW = 12*pxPerMM + marginL*2, svgH=190;
+  let ticks='', vlabels='';
+
+  for(let mm=mmStart; mm<=mmStart+12; mm++){
+    const x=marginL+(mm-mmStart)*pxPerMM;
+    let h=10, showLabel=false;
+    if(mm%10===0){h=22;showLabel=true;} else if(mm%5===0){h=16;} else {h=10;}
+    ticks+=`<line x1="${x}" y1="${top}" x2="${x}" y2="${top+h}" stroke="var(--steel)" stroke-width="1.4"/>`;
+    if(showLabel) ticks+=`<text x="${x}" y="${top-8}" font-size="12" fill="var(--steel)" text-anchor="middle">${mm}</text>`;
+  }
+  ticks+=`<line x1="${marginL}" y1="${top+22}" x2="${marginL+12*pxPerMM}" y2="${top+22}" stroke="var(--steel-dim)" stroke-width="1"/>`;
+
+  const x0 = marginL+(value-mmStart)*pxPerMM;
+  const vy = top+44;
+  let vticks='';
+  for(let n=0;n<=10;n++){
+    const x=x0+n*0.9*pxPerMM;
+    const isAligned = (n===vIdx);
+    const showHi = isAligned && (hintOn || current.revealed);
+    vticks+=`<line x1="${x}" y1="${vy}" x2="${x}" y2="${vy+18}" stroke="${showHi?'var(--amber)':'var(--red)'}" stroke-width="${showHi?2.6:1.4}"/>`;
+    if(n%5===0) vticks+=`<text x="${x}" y="${vy+32}" font-size="11" fill="var(--red)" text-anchor="middle">${n}</text>`;
+  }
+  vticks+=`<line x1="${x0}" y1="${vy}" x2="${x0+9*pxPerMM}" y2="${vy}" stroke="var(--red)" stroke-width="1"/>`;
+
+  let alignMark='';
+  if(hintOn||current.revealed){
+    const alignedMM=intMM+vIdx;
+    const ax=marginL+(alignedMM-mmStart)*pxPerMM;
+    alignMark=`<line x1="${ax}" y1="${top+18}" x2="${x0+vIdx*0.9*pxPerMM}" y2="${vy}" stroke="var(--amber)" stroke-width="1" stroke-dasharray="3,3"/>
+      <circle cx="${ax}" cy="${top+22}" r="4" fill="var(--amber)"/>`;
+  }
+
+  const jawL=marginL, jawR=x0;
+  const jaws=`
+    <line x1="${jawL}" y1="12" x2="${jawL}" y2="${top+8}" stroke="var(--paper)" stroke-width="3"/>
+    <line x1="${jawR}" y1="12" x2="${jawR}" y2="${top+8}" stroke="var(--paper)" stroke-width="3"/>
+    <line x1="${jawL}" y1="16" x2="${jawR}" y2="16" stroke="var(--paper)" stroke-width="1" marker-start="url(#arrow)" marker-end="url(#arrow)"/>
+    <text x="${(jawL+jawR)/2}" y="10" font-size="11" fill="var(--paper)" text-anchor="middle">benda</text>
+  `;
+
+  document.getElementById('scaleDisplay').innerHTML = `
+    <svg width="${svgW}" height="${svgH}" viewBox="0 0 ${svgW} ${svgH}">
+      <defs><marker id="arrow" markerWidth="6" markerHeight="6" refX="3" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 Z" fill="var(--paper)"/></marker></defs>
+      ${jaws}
+      ${ticks}
+      <text x="${marginL}" y="${top+52}" font-size="10" fill="var(--red)">skala nonius</text>
+      ${vticks}
+      ${alignMark}
+    </svg>`;
+  document.getElementById('scaleNote').innerHTML='Skala atas: <b style="color:var(--paper)">skala utama (mm)</b> &nbsp;|&nbsp; Skala bawah: <b style="color:var(--red)">skala nonius</b> (cari garis yang berimpit)';
+}
+
+/* ===================== RENDER: MIKROMETER ===================== */
+function renderMikro(){
+  const {sleeveMM,t,value}=current;
+  const pxPerMM=15, marginL=24, top=46;
+  const maxMM=25;
+  const svgW=maxMM*pxPerMM+marginL*2, svgH=190;
+  let ticks='';
+  for(let i=0;i<=maxMM*2;i++){
+    const mm=i*0.5, x=marginL+mm*pxPerMM;
+    const visible = mm<=sleeveMM+0.001;
+    const isInt = (i%2===0);
+    const h=isInt?20:12;
+    ticks+=`<line x1="${x}" y1="${top}" x2="${x}" y2="${top+h}" stroke="${visible?'var(--steel)':'rgba(203,216,227,0.18)'}" stroke-width="1.3"/>`;
+    if(isInt) ticks+=`<text x="${x}" y="${top-7}" font-size="10.5" fill="${visible?'var(--steel)':'rgba(203,216,227,0.25)'}" text-anchor="middle">${mm}</text>`;
+  }
+  const edgeX=marginL+sleeveMM*pxPerMM;
+  const coverX=edgeX;
+  const cover=`<rect x="${coverX}" y="${top-2}" width="${svgW-coverX-marginL+marginL}" height="26" fill="var(--panel)" opacity="0.88"/>`;
+  const sleeveLine=`<line x1="${marginL}" y1="${top+20}" x2="${marginL+maxMM*pxPerMM}" y2="${top+20}" stroke="var(--steel-dim)" stroke-width="1"/>`;
+  const edgeLine=`<line x1="${edgeX}" y1="${top-6}" x2="${edgeX}" y2="${top+66}" stroke="var(--paper)" stroke-width="2"/>`;
+
+  const refX=edgeX;
+  const spacing=15;
+  let thimble='';
+  for(let i=t-6;i<=t+6;i++){
+    const x=refX+(i-t)*spacing;
+    const disp=((i%50)+50)%50;
+    const isRef=(i===t);
+    thimble+=`<line x1="${x}" y1="${top+92}" x2="${x}" y2="${top+92+(disp%5===0?16:10)}" stroke="${isRef?'var(--amber)':'var(--red)'}" stroke-width="${isRef?2.4:1.2}"/>`;
+    if(disp%5===0) thimble+=`<text x="${x}" y="${top+92+30}" font-size="10.5" fill="var(--red)" text-anchor="middle">${disp}</text>`;
+  }
+  const pointer=`<polygon points="${refX-5},${top+82} ${refX+5},${top+82} ${refX},${top+90}" fill="var(--amber)"/>`;
+
+  document.getElementById('scaleDisplay').innerHTML=`
+    <svg width="${svgW}" height="${svgH}" viewBox="0 0 ${svgW} ${svgH}">
+      ${ticks}
+      ${cover}
+      ${sleeveLine}
+      ${edgeLine}
+      <text x="${marginL}" y="${top+78}" font-size="10" fill="var(--red)">skala putar (dibentangkan)</text>
+      ${pointer}
+      ${thimble}
+    </svg>`;
+  document.getElementById('scaleNote').innerHTML='Baris atas: <b style="color:var(--paper)">skala utama selubung</b> (garis tebal = tepi skala putar) &nbsp;|&nbsp; Baris bawah: <b style="color:var(--red)">skala putar</b>, baca pada penunjuk ▲';
+}
+
+function renderScale(){
+  current.revealed=false;
+  if(instrument==='jangka') renderJangka(); else renderMikro();
+}
+
+/* ===================== INSTRUMENT SELECT ===================== */
+document.getElementById('btnJangka').addEventListener('click',()=>{
+  sndClick(); instrument='jangka';
+  document.getElementById('btnJangka').classList.add('active');
+  document.getElementById('btnMikro').classList.remove('active');
+  newProblem();
+});
+document.getElementById('btnMikro').addEventListener('click',()=>{
+  sndClick(); instrument='mikro';
+  document.getElementById('btnMikro').classList.add('active');
+  document.getElementById('btnJangka').classList.remove('active');
+  newProblem();
+});
+document.getElementById('btnNewProblem').addEventListener('click',()=>{ sndClick(); newProblem(); });
+document.getElementById('hintToggle').addEventListener('change',(e)=>{
+  hintOn=e.target.checked;
+  if(current){ instrument==='jangka' ? renderJangka() : renderMikro(); }
+});
+
+/* ===================== CHECK ANSWER ===================== */
+document.getElementById('btnCheck').addEventListener('click',()=>{
+  if(!current){ sndWrong(); return; }
+  const val=parseFloat(document.getElementById('answerInput').value);
+  const fb=document.getElementById('feedback');
+  score.total++;
+  current.revealed=true;
+  if(instrument==='jangka') renderJangka(); else renderMikro();
+
+  const tol = instrument==='jangka'?0.06:0.006;
+  const correctStr = instrument==='jangka' ? current.value.toFixed(1) : current.value.toFixed(2);
+
+  if(!isNaN(val) && Math.abs(val-current.value)<=tol){
+    score.correct++;
+    sndCorrect();
+    fb.className='correct';
+    fb.innerHTML=`<b>Benar!</b> Hasil pengukuran = ${correctStr} mm. Garis bantu berimpit kini ditampilkan pada skala.`;
+    if(instrument==='jangka') lastJangka=current.value; else lastMikro=current.value;
+  }else{
+    sndWrong();
+    fb.className='wrong';
+    fb.innerHTML=`<b>Belum tepat.</b> Jawaban yang benar: ${correctStr} mm. Perhatikan garis bantu (amber) pada skala di atas, lalu coba soal berikutnya.`;
+    if(instrument==='jangka') lastJangka=current.value; else lastMikro=current.value;
+  }
+  updateScoreBadge();
+});
+
+/* ===================== LKPD ===================== */
+document.getElementById('fillQ2').addEventListener('click',()=>{
+  sndClick();
+  if(lastJangka!==null){
+    document.getElementById('q2').value = `(${lastJangka.toFixed(1).replace('.',',')} ± 0,05) mm`;
+  }else{
+    document.getElementById('q2').value='Ukur benda pada tab Simulasi (Jangka Sorong) terlebih dahulu.';
+  }
+});
+document.getElementById('btnCheckLkpd').addEventListener('click',()=>{
+  sndClick();
+  const s1=document.getElementById('q1state'), s3=document.getElementById('q3state');
+  const v1=document.getElementById('q1').value.toLowerCase();
+  if(v1.includes('mikrometer')){ s1.textContent='✓ tepat'; s1.className='qstate ok'; }
+  else { s1.textContent='✗ periksa lagi'; s1.className='qstate bad'; }
+
+  const v3=parseInt(document.getElementById('q3').value);
+  if(lastMikro!==null){
+    const digits = lastMikro.toFixed(2).replace('.','').replace(/^0+/,'').length;
+    if(v3===digits){ s3.textContent='✓ tepat'; s3.className='qstate ok'; }
+    else{ s3.textContent=`✗ coba lagi (petunjuk: hasil = ${lastMikro.toFixed(2)} mm)`; s3.className='qstate bad'; }
+  }else{
+    s3.textContent='ukur dengan mikrometer dahulu'; s3.className='qstate bad';
+  }
+  if(v1.includes('mikrometer') || v3) { (v1.includes('mikrometer')&&s3.className==='qstate ok') ? sndCorrect() : sndClick(); }
+});
+document.getElementById('btnClearLkpd').addEventListener('click',()=>{
+  sndReset();
+  ['q1','q2','q3','q4'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('q1state').textContent='';
+  document.getElementById('q3state').textContent='';
+});
+
+/* ===================== GLOBAL RESET ===================== */
+document.getElementById('resetBtn').addEventListener('click',()=>{
+  sndReset();
+  score={correct:0,total:0}; updateScoreBadge();
+  instrument='jangka'; hintOn=false;
+  document.getElementById('hintToggle').checked=false;
+  document.getElementById('btnJangka').classList.add('active');
+  document.getElementById('btnMikro').classList.remove('active');
+  lastJangka=null; lastMikro=null;
+  document.getElementById('q1').value=''; document.getElementById('q2').value='';
+  document.getElementById('q3').value=''; document.getElementById('q4').value='';
+  document.getElementById('q1state').textContent=''; document.getElementById('q3state').textContent='';
+  document.getElementById('lkNama').value=''; document.getElementById('lkKelas').value=''; document.getElementById('lkKelompok').value='';
+  document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+  document.querySelector('.tab-btn[data-tab="teori"]').classList.add('active');
+  document.getElementById('panel-teori').classList.add('active');
+  current=null;
+  document.getElementById('scaleDisplay').innerHTML='';
+  document.getElementById('scaleNote').innerHTML='';
+  document.getElementById('feedback').className='';
+  document.getElementById('feedback').innerHTML='Pilih alat ukur, lalu klik <b>Ukur Benda Baru</b> untuk memulai.';
+  document.getElementById('answerInput').value='';
+  updateKetelitianInfo();
+});
+
+/* ===================== INIT ===================== */
+updateScoreBadge();
+newProblem();
+</script>
+</body>
+</html>
